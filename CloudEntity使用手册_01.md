@@ -29,10 +29,10 @@
   ================
       SELECT `role`.`RoleId`,
              `role`.`RoleName`
-        FROM `Sys_Roles` `role`
+        FROM pingguo_blog.`Sys_Roles` `role`
        WHERE `role`.`RoleName` IS NOT NULL
   ================
-  66ffaf4e-9d99-4f47-b93d-91126aaa1165 超级管理员
+  31dcceae-52be-421c-a368-b8113d40dad1 管理员
   ```
 - 关联查询演示：
   ```cs
@@ -62,17 +62,24 @@
              `user`.`UserName`,
              `role`.`RoleId`,
              `role`.`RoleName`
-        FROM `Sys_Users` `user`
-  INNER JOIN `Sys_Roles` `role`
+        FROM pingguo_blog.`Sys_Users` `user`
+  INNER JOIN pingguo_blog.`Sys_Roles` `role`
           ON `user`.`RoleId` = `role`.`RoleId`
        WHERE `role`.`RoleName` IS NOT NULL
          AND `user`.`CreatedTime` BETWEEN @CreatedTime0 AND @CreatedTime1
   ================
-  超级管理员 apple
-  超级管理员 admin
+  管理员 admin
+  管理员 bob
+  管理员 apple
   ```
 - 分页查询演示：
   ```cs
+  /// <summary>
+  /// 分页查询测试
+  /// </summary>
+  /// <param name="userName">用户名</param>
+  /// <param name="pageIndex">当前页</param>
+  /// <param name="pageSize">每页元素数量</param>
   private static void Query(string userName, int pageIndex, int pageSize)
   {
       // 获取数据容器
@@ -82,7 +89,9 @@
           // 并设置只查询RoleId 和 RoleName
           .SetIncludeBy(r => new { r.RoleId, r.RoleName })
           // 设置进一步检索角色名称不为空的角色数据
-          .SetIsNull(r => r.RoleName, false);
+          .SetIsNull(r => r.RoleName, false)
+          // 设置按排序时间倒序排序
+          .SetSortBy(r => r.CreatedTime, true);
       // 构建用户查询数据源
       IDbQuery<User> users = container.CreateQuery<User>()
           // 并设置只查询UserId 和 UserName（不设置则查询所有）
@@ -107,13 +116,21 @@
       // 打印用户列表
       Program.PrintUsers(pagedUsers);
   }
+  /// <summary>
+  /// 程序启动时执行的方法
+  /// </summary>
+  private static void Main()
+  {
+      // 分页查询测试（每页10条，查询第1页数据）
+      Program.Query("a", 1, 10);
+  }
   ```
   在打印总页数时，会先生成一条SQL查询下符合条件的总数量，打印用户列表时，才会真正去生成其分页查询的SQL去执行查询，其执行结果如下：
   ```
   ================
       SELECT COUNT(*)
-        FROM `Sys_Users` `user`
-  INNER JOIN `Sys_Roles` `role`
+        FROM pingguo_blog.`Sys_Users` `user`
+  INNER JOIN pingguo_blog.`Sys_Roles` `role`
           ON `user`.`RoleId` = `role`.`RoleId`
        WHERE `role`.`RoleName` IS NOT NULL
          AND `user`.`CreatedTime` BETWEEN @CreatedTime0 AND @CreatedTime1
@@ -127,8 +144,8 @@
              `user`.`UserName`,
              `role`.`RoleId`,
              `role`.`RoleName`
-        FROM `Sys_Users` `user`
-  INNER JOIN `Sys_Roles` `role`
+        FROM pingguo_blog.`Sys_Users` `user`
+  INNER JOIN pingguo_blog.`Sys_Roles` `role`
           ON `user`.`RoleId` = `role`.`RoleId`
        WHERE `role`.`RoleName` IS NOT NULL
          AND `user`.`CreatedTime` BETWEEN @CreatedTime0 AND @CreatedTime1
@@ -136,8 +153,8 @@
     ORDER BY `user`.`CreatedTime` DESC
        LIMIT @SkipCount, @NextCount
   ================
-  超级管理员 apple
-  超级管理员 admin
+  管理员 admin
+  管理员 apple
   ```
 - 指定`UPDATE`演示：
   ```cs
@@ -156,9 +173,9 @@
   在更新用户信息时，也会打印出生成的UPDATE SQL，其执行结果如下：
   ```
   ================
-  UPDATE `Sys_Users` `user`
-     SET `UserName` = @NewUserName,
-         `RoleId` = @NewRoleId
+  UPDATE pingguo_blog.`Sys_Users` `user`
+     SET `UserName` = @UserName,
+         `RoleId` = @RoleId
    WHERE `user`.`UserId` = @UserId0
   ================
   更新 1 条数据
@@ -179,10 +196,10 @@
   ```
   ================
   DELETE `user`
-    FROM `Sys_Users` `user`
+    FROM pingguo_blog.`Sys_Users` `user`
    WHERE `user`.`UserId` = @userId0
   ================
-  删除 1 条数据
+  删除 0 条数据
   ```
 - 事务演示：
   ```cs
@@ -206,12 +223,12 @@
   ```
   ================
   DELETE `role`
-    FROM `Sys_Roles` `role`
+    FROM pingguo_blog.`Sys_Roles` `role`
    WHERE `role`.`RoleId` = @roleId0
   ================
   ================
   DELETE `user`
-    FROM `Sys_Users` `user`
+    FROM pingguo_blog.`Sys_Users` `user`
    WHERE `user`.`RoleId` = @roleId0
   ================
   ```
